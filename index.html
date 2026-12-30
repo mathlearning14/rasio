@@ -69,7 +69,6 @@
     </div>
 
     <div class="mt-8 flex flex-wrap justify-center gap-3 text-xs">
-      <button onclick="openApiConfigModal()" class="bg-white/15 hover:bg-white/25 px-4 py-2 rounded-full font-bold">⚙️ Konfigurasi API Google Sheets</button>
       <span id="db-status-badge" class="bg-emerald-500/90 px-4 py-2 rounded-full font-bold">● Mode Demo Lokal Siap Pakai</span>
     </div>
   </div>
@@ -212,14 +211,13 @@ function playBeep(freq = 660, dur = 0.12) {
 /* =========================================================
    DATA STORE & GOOGLE SHEETS API SYNC
 ========================================================= */
+const HARDCODED_API_URL = 'https://script.google.com/macros/s/AKfycbx3BwlzNUQv_HMCD-v13wpV_yulQc-mi5RwMfXJVaugjZ2MBW8nRtmkUQN49JXKvuFp/exec';
+
 const DEFAULT_DB = {
   config: {
-    apiUrl: '', // Paste Google Apps Script Web App URL here
+    apiUrl: HARDCODED_API_URL,
     kkm: 68,
-    maxAttempts: 5,
-    scorePolicy: 'highest', // highest | last | first
-    sumatifOpen: true,
-    sumatifDuration: 30
+    // ... kode lainnya tetap sama
   },
   classes: ['Kelas 7A', 'Kelas 7B', 'Kelas 7C'],
   users: [
@@ -331,6 +329,37 @@ function saveDB() {
   localStorage.setItem('RASIO_QUEST_DB', JSON.stringify(DB));
   if (DB.config.apiUrl) syncToGoogleSheets();
 }
+  async function loadFromGoogleSheets() {
+  const url = HARDCODED_API_URL;
+  if (!url || url.includes('GANTI_DENGAN')) return;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.users && data.chapters) {
+      DB = data;
+      DB.config.apiUrl = url;
+      localStorage.setItem('RASIO_QUEST_DB', JSON.stringify(DB));
+      updateDbBadge();
+    }
+  } catch (e) {
+    console.warn('Gagal mengambil data dari Spreadsheet, memakai cache lokal:', e);
+  }
+}
+
+function updateDbBadge() {
+  const b = document.getElementById('db-status-badge');
+  if (b) {
+    b.innerText = (HARDCODED_API_URL && !HARDCODED_API_URL.includes('GANTI_DENGAN'))
+      ? '● Terhubung ke Server Sekolah'
+      : '● Mode Demo Lokal';
+  }
+}
+
+// Jalankan otomatis saat halaman pertama kali dibuka
+window.addEventListener('DOMContentLoaded', () => {
+  loadFromGoogleSheets();
+  updateDbBadge();
+});
 async function syncToGoogleSheets() {
   try {
     await fetch(DB.config.apiUrl, {
