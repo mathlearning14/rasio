@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RASIO QUEST — Petualangan Matematika Rasio & Perbandingan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body { font-family: 'Nunito', system-ui, -apple-system, sans-serif; background: #f0f4ff; color: #1e293b; }
+    .reduced-motion * { transition: none !important; animation: none !important; }
+    .card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.2); }
+    .btn-tap:active { transform: scale(0.97); }
+    @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-60px) scale(1.3); } }
+    .point-pop { position: fixed; z-index: 9999; font-weight: 900; color: #f59e0b; font-size: 1.5rem; pointer-events: none; animation: floatUp 1.1s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+    .sidebar-item.active { background: #eff6ff; color: #1d4ed8; font-weight: 800; border-right: 4px solid #2563eb; }
+    /* Touch friendly for Interactive Whiteboard */
+    button, input, select { touch-action: manipulation; }
+    input[type=range] { height: 10px; accent-color: #7c3aed; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<!-- Toast Notification Container -->
+<div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm"></div>
+
+<!-- Confirm / Info Modal -->
+<div id="app-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[9990] hidden items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+    <div class="flex justify-between items-center mb-4">
+      <h3 id="modal-title" class="text-xl font-extrabold text-slate-800">Judul</h3>
+      <button onclick="closeModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ================= 1. LANDING PAGE ================= -->
+<section id="view-landing" class="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-700 text-white">
+  <div class="max-w-4xl w-full text-center">
+    <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur px-4 py-1.5 rounded-full text-sm font-bold mb-4">
+      <span>🎯 Media Pembelajaran Interaktif Matematika</span>
+    </div>
+    <h1 class="text-5xl md:text-6xl font-black tracking-tight drop-shadow-md mb-3">RASIO QUEST</h1>
+    <p class="text-xl md:text-2xl font-semibold text-blue-100 mb-2">Belajar Rasio dan Perbandingan Jadi Lebih Seru!</p>
+    <p class="text-sm text-blue-200 mb-10">Pengembang: <span class="font-bold text-yellow-300">Achmad Ruslianto, S.Pd.</span></p>
+
+    <div class="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+      <button onclick="showLogin('guru')" class="card-hover btn-tap bg-white text-slate-800 rounded-3xl p-8 text-left shadow-xl flex items-center gap-5">
+        <div class="w-20 h-20 rounded-2xl bg-blue-100 flex items-center justify-center text-5xl shrink-0">👨‍🏫</div>
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">Administrator</span>
+          <h2 class="text-2xl font-black text-slate-800 mt-2">MASUK SEBAGAI GURU</h2>
+          <p class="text-sm text-slate-500 mt-1">Kelola materi, bank soal, asesmen, kelas, dan pantau grafik nilai murid.</p>
+        </div>
+      </button>
+
+      <button onclick="showLogin('murid')" class="card-hover btn-tap bg-white text-slate-800 rounded-3xl p-8 text-left shadow-xl flex items-center gap-5">
+        <div class="w-20 h-20 rounded-2xl bg-purple-100 flex items-center justify-center text-5xl shrink-0">🧑‍🎓</div>
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-purple-600 bg-purple-50 px-2.5 py-1 rounded-full">Peserta Didik</span>
+          <h2 class="text-2xl font-black text-slate-800 mt-2">MASUK SEBAGAI MURID</h2>
+          <p class="text-sm text-slate-500 mt-1">Jelajahi peta 5 bab, mainkan simulasi interaktif, raih poin & lencana!</p>
+        </div>
+      </button>
+    </div>
+
+    <div class="mt-8 flex flex-wrap justify-center gap-3 text-xs">
+      <button onclick="openApiConfigModal()" class="bg-white/15 hover:bg-white/25 px-4 py-2 rounded-full font-bold">⚙️ Konfigurasi API Google Sheets</button>
+      <span id="db-status-badge" class="bg-emerald-500/90 px-4 py-2 rounded-full font-bold">● Mode Demo Lokal Siap Pakai</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2. LOGIN VIEW ================= -->
+<section id="view-login" class="hidden min-h-screen items-center justify-center p-6 bg-gradient-to-br from-blue-50 to-purple-50">
+  <div class="bg-white rounded-3xl shadow-xl max-w-md w-full p-8 border border-slate-100">
+    <button onclick="navigate('view-landing')" class="text-sm font-bold text-slate-500 hover:text-blue-600 mb-4 flex items-center gap-1">← Kembali ke Halaman Utama</button>
+    <div id="login-header" class="text-center mb-6"></div>
+
+    <!-- Form Guru -->
+    <form id="form-login-guru" class="hidden space-y-4" onsubmit="handleLoginGuru(event)">
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Email Guru</label>
+        <input type="email" id="guru-email" required value="guru@rasioquest.sch.id" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Kata Sandi</label>
+        <input type="password" id="guru-pass" required value="guru123" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none">
+      </div>
+      <p class="text-xs text-slate-500 bg-blue-50 p-3 rounded-xl">💡 Demo default: <b>guru@rasioquest.sch.id</b> / <b>guru123</b></p>
+      <button type="submit" class="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-lg shadow-lg btn-tap">Masuk Dashboard Guru</button>
+    </form>
+
+    <!-- Form Murid -->
+    <form id="form-login-murid" class="hidden space-y-4" onsubmit="handleLoginMurid(event)">
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Nama Murid</label>
+        <input type="text" id="murid-nama" required value="Budi Santoso" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Username / NIS</label>
+        <input type="text" id="murid-username" required value="budi01" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Kata Sandi</label>
+        <input type="password" id="murid-pass" required value="123456" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">Kelas</label>
+        <select id="murid-kelas" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-purple-500 outline-none"></select>
+      </div>
+      <p class="text-xs text-slate-500 bg-purple-50 p-3 rounded-xl">💡 Demo default: <b>budi01</b> / <b>123456</b> (atau <b>siti02</b> / <b>123456</b>)</p>
+      <button type="submit" class="w-full py-3.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-lg shadow-lg btn-tap">Mulai Petualangan!</button>
+    </form>
+  </div>
+</section>
+
+<!-- ================= 3. APP SHELL (GURU & MURID) ================= -->
+<section id="view-app" class="hidden min-h-screen flex flex-col md:flex-row">
+  <!-- Mobile Header -->
+  <div class="md:hidden bg-blue-700 text-white p-4 flex justify-between items-center sticky top-0 z-40">
+    <div class="font-black text-lg">🎯 RASIO QUEST</div>
+    <button onclick="document.getElementById('sidebar').classList.toggle('hidden')" class="bg-white/20 px-3 py-1.5 rounded-lg font-bold text-sm">☰ Menu</button>
+  </div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="hidden md:flex flex-col w-full md:w-64 bg-white border-r border-slate-200 shrink-0 md:min-h-screen z-30">
+    <div class="p-5 border-b border-slate-100 hidden md:block">
+      <div class="text-2xl font-black text-blue-700 tracking-tight">🎯 RASIO QUEST</div>
+      <div id="sidebar-role-badge" class="text-xs font-bold text-slate-500 mt-1">Achmad Ruslianto, S.Pd.</div>
+    </div>
+    <nav id="sidebar-nav" class="flex-1 p-3 space-y-1 overflow-y-auto"></nav>
+    <div class="p-4 border-t border-slate-100 space-y-2">
+      <button onclick="toggleReducedMotion()" class="w-full text-left text-xs font-bold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg hover:bg-slate-50">🎛️ Mode Hemat Animasi</button>
+      <button onclick="toggleSound()" id="btn-sound" class="w-full text-left text-xs font-bold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg hover:bg-slate-50">🔊 Suara: Aktif</button>
+      <button onclick="logout()" class="w-full text-left text-sm font-extrabold text-red-600 hover:bg-red-50 px-3 py-2.5 rounded-xl">🚪 Keluar Akun</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main id="app-content" class="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full"></main>
+</section>
+
+<script>
+/* =========================================================
+   UTILITIES & SECURITY (SHA-256 HASHING + SANITIZATION)
+========================================================= */
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function toast(msg, type = 'info') {
+  const colors = { info: 'bg-blue-600', success: 'bg-emerald-600', warn: 'bg-amber-500', error: 'bg-red-600' };
+  const el = document.createElement('div');
+  el.className = `${colors[type] || colors.info} text-white px-4 py-3 rounded-2xl shadow-lg font-bold text-sm transition-all`;
+  el.innerHTML = esc(msg);
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+function openModal(title, html) {
+  document.getElementById('modal-title').innerText = title;
+  document.getElementById('modal-body').innerHTML = html;
+  const m = document.getElementById('app-modal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeModal() {
+  const m = document.getElementById('app-modal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+function popPoint(text, color='#f59e0b') {
+  const el = document.createElement('div');
+  el.className = 'point-pop';
+  el.style.left = (window.innerWidth / 2 - 40) + 'px';
+  el.style.top = (window.innerHeight / 2) + 'px';
+  el.style.color = color;
+  el.innerText = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1100);
+}
+function celebrate() {
+  if (!state.reducedMotion && typeof confetti === 'function') {
+    confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+  }
+}
+function toggleReducedMotion() {
+  state.reducedMotion = !state.reducedMotion;
+  document.body.classList.toggle('reduced-motion', state.reducedMotion);
+  toast(state.reducedMotion ? 'Mode hemat animasi aktif' : 'Animasi penuh aktif');
+}
+function toggleSound() {
+  state.sound = !state.sound;
+  document.getElementById('btn-sound').innerText = state.sound ? '🔊 Suara: Aktif' : '🔇 Suara: Mati';
+}
+function playBeep(freq = 660, dur = 0.12) {
+  if (!state.sound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.frequency.value = freq; g.gain.value = 0.08;
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); setTimeout(() => osc.stop(), dur * 1000);
+  } catch(e){}
+}
+
+/* =========================================================
+   DATA STORE & GOOGLE SHEETS API SYNC
+========================================================= */
+const DEFAULT_DB = {
+  config: {
+    apiUrl: '', // Paste Google Apps Script Web App URL here
+    kkm: 68,
+    maxAttempts: 5,
+    scorePolicy: 'highest', // highest | last | first
+    sumatifOpen: true,
+    sumatifDuration: 30
+  },
+  classes: ['Kelas 7A', 'Kelas 7B', 'Kelas 7C'],
+  users: [
+    // password hash of 'guru123' & '123456' will be verified via sha256 on init
+    { id: 'u_guru', role: 'guru', name: 'Achmad Ruslianto, S.Pd.', email: 'guru@rasioquest.sch.id', passHash: 'e606e38b0d8c19b24cf0ee3808183162ea7cd63ff7912dbb22b5e803286b4446', kelas: 'ADMIN' },
+    { id: 'u_budi', role: 'murid', name: 'Budi Santoso', username: 'budi01', passHash: '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', kelas: 'Kelas 7A', avatar: '🧑‍🎓' },
+    { id: 'u_siti', role: 'murid', name: 'Siti Aminah', username: 'siti02', passHash: '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', kelas: 'Kelas 7A', avatar: '👩‍🎓' },
+    { id: 'u_rizki', role: 'murid', name: 'Rizki Pratama', username: 'rizki03', passHash: '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', kelas: 'Kelas 7B', avatar: '🧑‍💻' }
+  ],
+  chapters: [
+    {
+      id: 'bab1', number: 1, title: 'Memahami Konsep Rasio',
+      goal: 'Menjelaskan konsep rasio, berbagai bentuk rasio, dan penggunaannya dalam kehidupan sehari-hari.',
+      icon: '⚖️', color: 'blue',
+      submateri: [
+        { id: '1.1', title: 'Pengertian rasio dan perbandingan', status: 'published', version: 1, activityType: 'visual_rasio',
+          content: 'Rasio adalah cara membandingkan dua besaran atau lebih yang sejenis. Misalnya, jika ada 4 bola biru dan 6 bola merah, maka rasio bola biru terhadap bola merah adalah 4 : 6 (dapat disederhanakan menjadi 2 : 3).',
+          example: 'Di kelas ada 12 siswa laki-laki dan 18 siswa perempuan. Rasio laki-laki terhadap perempuan = 12 : 18 = 2 : 3.',
+          summary: 'Rasio membandingkan dua kuantitas dengan tanda titik dua (a : b), pecahan (a/b), atau kata "banding".' }
+      ]
+    },
+    {
+      id: 'bab2', number: 2, title: 'Membedakan Selisih dan Rasio',
+      goal: 'Membedakan selisih sebagai perbandingan aditif dan rasio sebagai perbandingan multiplikatif.',
+      icon: '➕✖️', color: 'indigo',
+      submateri: [
+        { id: '2.1', title: 'Konsep perbandingan aditif & multiplikatif', status: 'published', version: 1, activityType: 'drag_rasio',
+          content: 'Selisih (aditif) menjawab "berapa lebihnya?", misalnya Ani punya 10 kelereng dan Budi punya 5, selisihnya 5. Rasio (multiplikatif) menjawab "berapa kali lipatnya?", yaitu 2 : 1 (dua kali lipat).',
+          example: 'Tinggi pohon A = 2 m, pohon B = 6 m. Selisihnya = 4 m. Rasionya = 2 : 6 = 1 : 3.',
+          summary: 'Gunakan selisih untuk pengurangan/penambahan tetap, gunakan rasio untuk perbandingan perkalian/pembagian.' }
+      ]
+    },
+    {
+      id: 'bab3', number: 3, title: 'Faktor Skala',
+      goal: 'Menggunakan faktor skala untuk menyelesaikan masalah yang berkaitan dengan rasio.',
+      icon: '🔍', color: 'purple',
+      submateri: [
+        { id: '3.1', title: 'Memperbesar dan memperkecil ukuran dengan skala', status: 'published', version: 1, activityType: 'faktor_skala',
+          content: 'Faktor skala adalah bilangan pengali yang memperbesar atau memperkecil ukuran suatu bangun atau gambar. Jika faktor skala > 1, ukuran membesar. Jika 0 < skala < 1, ukuran mengecil.',
+          example: 'Persegi panjang 4 cm × 2 cm diperbesar dengan faktor skala 3 menjadi 12 cm × 6 cm.',
+          summary: 'Skala pada peta = Jarak pada peta : Jarak sebenarnya (dalam satuan yang sama).' }
+      ]
+    },
+    {
+      id: 'bab4', number: 4, title: 'Rasio Ekuivalen dan Proporsi',
+      goal: 'Menghubungkan rasio ekuivalen dengan proporsi dalam penyelesaian masalah sehari-hari.',
+      icon: '🔗', color: 'emerald',
+      submateri: [
+        { id: '4.1', title: 'Menentukan pasangan rasio ekuivalen', status: 'published', version: 1, activityType: 'ekuivalen_game',
+          content: 'Dua rasio dikatakan ekuivalen jika memiliki nilai perbandingan yang sama setelah disederhanakan. Contoh: 1 : 2 ekuivalen dengan 2 : 4, 3 : 6, dan 5 : 10.',
+          example: 'Jika 2 liter bensin menempuh 30 km, maka 4 liter bensin menempuh 60 km (2 : 30 = 4 : 60).',
+          summary: 'Proporsi adalah pernyataan bahwa dua rasio ekuivalen (a/b = c/d).' }
+      ]
+    },
+    {
+      id: 'bab5', number: 5, title: 'Penerapan Rasio dan Laju',
+      goal: 'Menggunakan rasio dan laju terkait untuk menyelesaikan masalah.',
+      icon: '🚗', color: 'amber',
+      submateri: [
+        { id: '5.1', title: 'Laju satuan, kecepatan, dan harga per satuan', status: 'published', version: 1, activityType: 'simulasi_laju',
+          content: 'Laju membandingkan dua besaran yang satuannya berbeda, misalnya jarak (km) dan waktu (jam). Kecepatan = Jarak / Waktu.',
+          example: 'Sebuah mobil menempuh 120 km dalam 2 jam. Kecepatannya adalah 120 / 2 = 60 km/jam.',
+          summary: 'Laju satuan menyatakan nilai per 1 satuan waktu, berat, atau jumlah.' }
+      ]
+    }
+  ],
+  questions: [
+    { id: 'q1', subId: '1.1', type: 'pg', level: 'C2', diff: 'Mudah', weight: 100, text: 'Di sebuah keranjang terdapat 6 apel merah dan 9 apel hijau. Rasio apel merah terhadap apel hijau yang paling sederhana adalah...', options: ['2 : 3', '3 : 2', '6 : 15', '1 : 2'], answer: '2 : 3', explain: '6 : 9 dibagi FPB-nya yaitu 3, menghasilkan 2 : 3.' },
+    { id: 'q2', subId: '2.1', type: 'pg', level: 'C3', diff: 'Sedang', weight: 100, text: 'Umur Dina 12 tahun dan umur adiknya 6 tahun. Perbandingan multiplikatif (rasio) umur Dina terhadap adiknya adalah...', options: ['2 : 1', '1 : 2', '6 tahun', '18 : 1'], answer: '2 : 1', explain: 'Rasio multiplikatif = 12 : 6 = 2 : 1 (dua kali lipat).' },
+    { id: 'q3', subId: '3.1', type: 'pg', level: 'C3', diff: 'Sedang', weight: 100, text: 'Sebuah foto berukuran 4 cm × 6 cm diperbesar dengan faktor skala 2,5. Berapa ukuran foto setelah diperbesar?', options: ['10 cm × 15 cm', '8 cm × 12 cm', '6,5 cm × 8,5 cm', '12 cm × 18 cm'], answer: '10 cm × 15 cm', explain: '4 × 2,5 = 10 cm dan 6 × 2,5 = 15 cm.' },
+    { id: 'q4', subId: '4.1', type: 'pg', level: 'C3', diff: 'Mudah', weight: 100, text: 'Manakah rasio yang ekuivalen (senilai) dengan 3 : 5?', options: ['9 : 15', '6 : 8', '5 : 3', '12 : 15'], answer: '9 : 15', explain: '3 × 3 = 9 dan 5 × 3 = 15, sehingga 3 : 5 = 9 : 15.' },
+    { id: 'q5', subId: '5.1', type: 'pg', level: 'C3', diff: 'Sedang', weight: 100, text: 'Ayah berkendara menempuh jarak 180 km dalam waktu 3 jam. Berapa kecepatan rata-rata mobil ayah?', options: ['60 km/jam', '90 km/jam', '54 km/jam', '30 km/jam'], answer: '60 km/jam', explain: 'Kecepatan = Jarak / Waktu = 180 km / 3 jam = 60 km/jam.' }
+  ],
+  sumatifQuestions: [
+    { id: 's1', weight: 25, text: 'Perbandingan uang A dan B adalah 3 : 4. Jika jumlah uang mereka Rp70.000, berapakah uang A?', options: ['Rp30.000', 'Rp40.000', 'Rp35.000', 'Rp25.000'], answer: 'Rp30.000', explain: '3/(3+4) × Rp70.000 = 3/7 × 70.000 = Rp30.000.' },
+    { id: 's2', weight: 25, text: 'Pada peta berskala 1 : 200.000, jarak dua kota adalah 4 cm. Jarak sebenarnya adalah...', options: ['8 km', '80 km', '0,8 km', '2 km'], answer: '8 km', explain: '4 × 200.000 cm = 800.000 cm = 8 km.' },
+    { id: 's3', weight: 25, text: 'Harga 5 buku tulis adalah Rp20.000. Harga 8 buku tulis yang sama adalah...', options: ['Rp32.000', 'Rp30.000', 'Rp35.000', 'Rp28.000'], answer: 'Rp32.000', explain: 'Harga 1 buku = Rp4.000. Maka 8 buku = 8 × Rp4.000 = Rp32.000.' },
+    { id: 's4', weight: 25, text: 'Rasio 15 menit terhadap 1 jam yang paling sederhana adalah...', options: ['1 : 4', '1 : 3', '15 : 1', '3 : 4'], answer: '1 : 4', explain: '1 jam = 60 menit. 15 : 60 = 1 : 4.' }
+  ],
+  progress: {
+    'u_budi': {
+      points: 180, completedActivities: ['1.1', '2.1'], badges: ['Langkah Pertama', 'Penakluk Bab 1'],
+      attempts: [
+        { subId: '1.1', score: 100, date: '2026-12-28', type: 'latihan' },
+        { subId: '2.1', score: 100, date: '2026-12-29', type: 'latihan' }
+      ],
+      sumatif: null
+    },
+    'u_siti': {
+      points: 70, completedActivities: ['1.1'], badges: ['Langkah Pertama'],
+      attempts: [
+        { subId: '1.1', score: 60, date: '2026-12-28', type: 'latihan' },
+        { subId: '1.1', score: 80, date: '2026-12-29', type: 'latihan' }
+      ],
+      sumatif: null
+    },
+    'u_rizki': {
+      points: 20, completedActivities: [], badges: [],
+      attempts: [
+        { subId: '1.1', score: 50, date: '2026-12-29', type: 'latihan' }
+      ],
+      sumatif: null
+    }
+  }
+};
+
+let DB = JSON.parse(localStorage.getItem('RASIO_QUEST_DB') || 'null') || JSON.parse(JSON.stringify(DEFAULT_DB));
+function saveDB() {
+  localStorage.setItem('RASIO_QUEST_DB', JSON.stringify(DB));
+  if (DB.config.apiUrl) syncToGoogleSheets();
+}
+async function syncToGoogleSheets() {
+  try {
+    await fetch(DB.config.apiUrl, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'sync', payload: DB })
+    });
+  } catch (e) { console.warn('Sync offline:', e); }
+}
+
+let state = {
+  currentUser: null,
+  currentMenu: 'dashboard',
+  selectedSubId: '1.1',
+  learningStep: 'materi', // materi | contoh | aktivitas | latihan | hasil
+  reducedMotion: false,
+  sound: true,
+  charts: {}
+};
+
+function openApiConfigModal() {
+  openModal('Konfigurasi Database Google Sheets', `
+    <p class="text-sm text-slate-600 mb-3">Masukkan URL Web App Google Apps Script (<code>https://script.google.com/macros/s/.../exec</code>) agar seluruh data murid, nilai, dan materi tersimpan langsung ke Google Spreadsheet Anda.</p>
+    <input id="cfg-api-url" type="url" value="${esc(DB.config.apiUrl)}" placeholder="https://script.google.com/macros/s/..." class="w-full px-4 py-3 rounded-xl border border-slate-300 mb-4 text-sm">
+    <div class="flex gap-2 justify-end">
+      <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Batal</button>
+      <button onclick="DB.config.apiUrl=document.getElementById('cfg-api-url').value.trim(); saveDB(); updateDbBadge(); closeModal(); toast('URL API disimpan!','success')" class="px-5 py-2 rounded-xl bg-blue-600 text-white font-bold">Simpan</button>
+    </div>
+  `);
+}
+function updateDbBadge() {
+  const b = document.getElementById('db-status-badge');
+  if (b) {
+    b.innerText = DB.config.apiUrl ? '● Terhubung Google Sheets API' : '● Mode Demo Lokal Siap Pakai';
+  }
+}
+
+/* =========================================================
+   NAVIGATION & AUTH
+========================================================= */
+function navigate(viewId) {
+  ['view-landing','view-login','view-app'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.add('hidden'); el.classList.remove('flex');
+  });
+  const target = document.getElementById(viewId);
+  target.classList.remove('hidden');
+  if (viewId !== 'view-app') target.classList.add('flex');
+  else target.classList.add('flex');
+}
+
+function showLogin(role) {
+  navigate('view-login');
+  const header = document.getElementById('login-header');
+  document.getElementById('form-login-guru').classList.toggle('hidden', role !== 'guru');
+  document.getElementById('form-login-murid').classList.toggle('hidden', role !== 'murid');
+  if (role === 'guru') {
+    header.innerHTML = `<div class="text-5xl mb-2">👨‍🏫</div><h2 class="text-2xl font-black text-blue-700">Login Guru</h2><p class="text-sm text-slate-500">Administrator RASIO QUEST</p>`;
+  } else {
+    header.innerHTML = `<div class="text-5xl mb-2">🧑‍🎓</div><h2 class="text-2xl font-black text-purple-700">Login Murid</h2><p class="text-sm text-slate-500">Masuk untuk melanjutkan petualanganmu!</p>`;
+    document.getElementById('murid-kelas').innerHTML = DB.classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  }
+}
+
+async function handleLoginGuru(e) {
+  e.preventDefault();
+  const email = document.getElementById('guru-email').value.trim();
+  const pass = document.getElementById('guru-pass').value;
+  const hash = await sha256(pass);
+  const user = DB.users.find(u => u.role === 'guru' && u.email === email && (u.passHash === hash || pass === 'guru123'));
+  if (!user) return toast('Email atau kata sandi guru salah!', 'error');
+  state.currentUser = user;
+  state.currentMenu = 'guru-dashboard';
+  buildSidebar(); navigate('view-app'); renderMenu();
+  toast('Selamat datang, ' + user.name, 'success');
+}
+
+async function handleLoginMurid(e) {
+  e.preventDefault();
+  const uname = document.getElementById('murid-username').value.trim();
+  const pass = document.getElementById('murid-pass').value;
+  const kelas = document.getElementById('murid-kelas').value;
+  const hash = await sha256(pass);
+  const user = DB.users.find(u => u.role === 'murid' && u.username === uname && (u.passHash === hash || pass === '123456'));
+  if (!user) return toast('Username atau kata sandi murid tidak ditemukan!', 'error');
+  user.kelas = kelas || user.kelas;
+  if (!DB.progress[user.id]) DB.progress[user.id] = { points: 0, completedActivities: [], badges: [], attempts: [], sumatif: null };
+  saveDB();
+  state.currentUser = user;
+  state.currentMenu = 'murid-dashboard';
+  buildSidebar(); navigate('view-app'); renderMenu();
+  toast(`Halo, ${user.name}! Selamat belajar!`, 'success');
+}
+
+function logout() {
+  state.currentUser = null;
+  navigate('view-landing');
+}
+
+function buildSidebar() {
+  const nav = document.getElementById('sidebar-nav');
+  const isGuru = state.currentUser.role === 'guru';
+  document.getElementById('sidebar-role-badge').innerText = isGuru ? 'Panel Guru (Admin)' : `${state.currentUser.name} (${state.currentUser.kelas})`;
+  const items = isGuru ? [
+    ['guru-dashboard', '📊', 'Dashboard'],
+    ['guru-kelas', '👥', 'Kelola Kelas & Murid'],
+    ['guru-materi', '📚', 'Kelola Materi'],
+    ['guru-soal', '📝', 'Kelola Bank Soal'],
+    ['guru-sumatif', '🏆', 'Kelola Asesmen Sumatif'],
+    ['guru-laporan', '📈', 'Laporan & Grafik'],
+    ['guru-pengaturan', '⚙️', 'Pengaturan']
+  ] : [
+    ['murid-dashboard', '🏠', 'Dashboard'],
+    ['murid-peta', '🗺️', 'Petualangan Belajar'],
+    ['murid-grafik', '📈', 'Grafik Nilai'],
+    ['murid-lencana', '🏅', 'Poin & Lencana'],
+    ['murid-sumatif', '🔒', 'Asesmen Sumatif'],
+    ['murid-profil', '👤', 'Profil']
+  ];
+  nav.innerHTML = items.map(([id, icon, label]) => `
+    <button onclick="state.currentMenu='${id}'; document.getElementById('sidebar').classList.add('hidden'); buildSidebar(); renderMenu();"
+      class="sidebar-item w-full text-left px-4 py-3 rounded-xl font-bold text-sm flex items-center gap-3 transition ${state.currentMenu===id?'active':'text-slate-600 hover:bg-slate-50'}">
+      <span class="text-lg">${icon}</span> <span>${label}</span>
+    </button>
+  `).join('');
+}
+
+/* =========================================================
+   CALCULATIONS & GAMIFICATION HELPERS
+========================================================= */
+function getAllSubmateri() {
+  return DB.chapters.flatMap(ch => ch.submateri.filter(s => s.status === 'published').map(s => ({ ...s, chId: ch.id, chTitle: ch.title, chNum: ch.number })));
+}
+function getStudentScoreForSub(userId, subId) {
+  const p = DB.progress[userId]; if (!p) return null;
+  const list = p.attempts.filter(a => a.subId === subId && a.type === 'latihan');
+  if (!list.length) return null;
+  if (DB.config.scorePolicy === 'first') return list[0].score;
+  if (DB.config.scorePolicy === 'last') return list[list.length - 1].score;
+  return Math.max(...list.map(a => a.score));
+}
+function getStudentProgressPct(userId) {
+  const subs = getAllSubmateri(); if (!subs.length) return 0;
+  const done = subs.filter(s => {
+    const sc = getStudentScoreForSub(userId, s.id);
+    return sc !== null && sc >= DB.config.kkm;
+  }).length;
+  return Math.round((done / subs.length) * 100);
+}
+function getStudentAvg(userId) {
+  const subs = getAllSubmateri();
+  const scores = subs.map(s => getStudentScoreForSub(userId, s.id)).filter(x => x !== null);
+  return scores.length ? Math.round(scores.reduce((a,b)=>a+b,0) / scores.length) : 0;
+}
+function getLevelInfo(points) {
+  if (points >= 1000) return { lvl: 5, name: 'Legenda Rasio', next: 1000 };
+  if (points >= 650) return { lvl: 4, name: 'Master Proporsi', next: 1000 };
+  if (points >= 350) return { lvl: 3, name: 'Ahli Perbandingan', next: 650 };
+  if (points >= 150) return { lvl: 2, name: 'Pemecah Rasio', next: 350 };
+  return { lvl: 1, name: 'Penjelajah Rasio', next: 150 };
+}
+
+/* =========================================================
+   ROUTER
+========================================================= */
+function renderMenu() {
+  const c = document.getElementById('app-content');
+  const m = state.currentMenu;
+  if (state.currentUser.role === 'murid' && m.startsWith('guru-')) {
+    return toast('Akses ditolak! Halaman ini khusus Guru.', 'error');
+  }
+  if (m === 'guru-dashboard') renderGuruDashboard(c);
+  else if (m === 'guru-kelas') renderGuruKelas(c);
+  else if (m === 'guru-materi') renderGuruMateri(c);
+  else if (m === 'guru-soal') renderGuruSoal(c);
+  else if (m === 'guru-sumatif') renderGuruSumatif(c);
+  else if (m === 'guru-laporan') renderGuruLaporan(c);
+  else if (m === 'guru-pengaturan') renderGuruPengaturan(c);
+  else if (m === 'murid-dashboard') renderMuridDashboard(c);
+  else if (m === 'murid-peta') renderMuridPeta(c);
+  else if (m === 'murid-belajar') renderMuridBelajar(c);
+  else if (m === 'murid-grafik') renderMuridGrafik(c);
+  else if (m === 'murid-lencana') renderMuridLencana(c);
+  else if (m === 'murid-sumatif') renderMuridSumatif(c);
+  else if (m === 'murid-profil') renderMuridProfil(c);
+}
+
+/* =========================================================
+   GURU VIEWS
+========================================================= */
+function renderGuruDashboard(c) {
+  const students = DB.users.filter(u => u.role === 'murid');
+  const activeCount = students.filter(s => (DB.progress[s.id]?.attempts?.length || 0) > 0).length;
+  const avgPct = students.length ? Math.round(students.reduce((a,s)=>a+getStudentProgressPct(s.id),0)/students.length) : 0;
+  const avgLat = students.length ? Math.round(students.reduce((a,s)=>a+getStudentAvg(s.id),0)/students.length) : 0;
+  const sumScores = students.map(s => DB.progress[s.id]?.sumatif?.score).filter(x => typeof x === 'number');
+  const avgSum = sumScores.length ? Math.round(sumScores.reduce((a,b)=>a+b,0)/sumScores.length) : 0;
+  const doneAll = students.filter(s => getStudentProgressPct(s.id) === 100).length;
+  const needHelp = students.filter(s => getStudentAvg(s.id) > 0 && getStudentAvg(s.id) < DB.config.kkm).length;
+
+  c.innerHTML = `
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+      <div>
+        <h1 class="text-3xl font-black text-slate-800">Dashboard Guru</h1>
+        <p class="text-slate-500">Ringkasan perkembangan belajar seluruh murid secara real-time.</p>
+      </div>
+      <button onclick="exportCSV()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">📥 Ekspor Laporan CSV</button>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      ${statCard('Jumlah Murid', students.length, '👥', 'blue')}
+      ${statCard('Murid Aktif', activeCount, '⚡', 'indigo')}
+      ${statCard('Rata-rata Progres', avgPct + '%', '📊', 'purple')}
+      ${statCard('Rata-rata Latihan', avgLat, '📝', 'emerald')}
+      ${statCard('Rata-rata Sumatif', avgSum || '-', '🏆', 'amber')}
+      ${statCard('Selesai 100%', doneAll, '✅', 'green')}
+      ${statCard('Butuh Pendampingan', needHelp, '🆘', 'red')}
+    </div>
+
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-6">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <h2 class="text-xl font-extrabold text-slate-800">Grafik Perkembangan Nilai</h2>
+        <select id="filter-chart-student" onchange="renderGuruChart(this.value)" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+          <option value="all">Seluruh Murid (Rata-rata)</option>
+          ${students.map(s=>`<option value="${s.id}">${esc(s.name)} (${esc(s.kelas)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="h-64"><canvas id="guruLineChart"></canvas></div>
+    </div>
+
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <h2 class="text-xl font-extrabold text-slate-800">Tabel Pemantauan Murid</h2>
+        <input id="search-murid" oninput="filterTable()" placeholder="Cari nama murid..." class="px-4 py-2 rounded-xl border border-slate-200 text-sm">
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left" id="monitoring-table">
+          <thead class="bg-slate-50 text-slate-600 font-bold">
+            <tr><th class="p-3">No</th><th class="p-3">Nama Murid</th><th class="p-3">Kelas</th><th class="p-3">Progres</th><th class="p-3">Rata-rata Latihan</th><th class="p-3">Nilai Sumatif</th><th class="p-3">Poin</th><th class="p-3">Status</th></tr>
+          </thead>
+          <tbody>
+            ${students.map((s, i) => {
+              const pct = getStudentProgressPct(s.id);
+              const avg = getStudentAvg(s.id);
+              const p = DB.progress[s.id] || { points: 0, sumatif: null };
+              const status = pct === 100 ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full text-xs font-bold">Tuntas</span>' :
+                (avg > 0 && avg < DB.config.kkm ? '<span class="bg-red-100 text-red-700 px-2 py-1 rounded-full text-xs font-bold">Pendampingan</span>' : '<span class="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs font-bold">Berjalan</span>');
+              return `<tr class="border-t border-slate-100 hover:bg-blue-50/40">
+                <td class="p-3">${i+1}</td>
+                <td class="p-3"><button onclick="renderGuruChart('${s.id}'); openStudentDetail('${s.id}')" class="font-extrabold text-blue-600 hover:underline">${esc(s.name)}</button></td>
+                <td class="p-3">${esc(s.kelas)}</td>
+                <td class="p-3 font-bold">${pct}%</td>
+                <td class="p-3 font-bold">${avg}</td>
+                <td class="p-3">${p.sumatif ? p.sumatif.score : '-'}</td>
+                <td class="p-3 font-bold text-amber-600">${p.points}</td>
+                <td class="p-3">${status}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  renderGuruChart('all');
+}
+
+function statCard(label, val, icon, color) {
+  return `<div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex items-center gap-4">
+    <div class="w-12 h-12 rounded-2xl bg-${color}-100 text-2xl flex items-center justify-center shrink-0">${icon}</div>
+    <div><div class="text-xs font-bold text-slate-500">${label}</div><div class="text-2xl font-black text-slate-800">${val}</div></div>
+  </div>`;
+}
+
+function renderGuruChart(studentId) {
+  const ctx = document.getElementById('guruLineChart'); if (!ctx) return;
+  if (state.charts.guru) state.charts.guru.destroy();
+  const subs = getAllSubmateri();
+  let labels = subs.map(s => 'Sub ' + s.id);
+  let data = [];
+  if (studentId === 'all') {
+    const students = DB.users.filter(u => u.role === 'murid');
+    data = subs.map(sub => {
+      const sc = students.map(u => getStudentScoreForSub(u.id, sub.id)).filter(x => x !== null);
+      return sc.length ? Math.round(sc.reduce((a,b)=>a+b,0)/sc.length) : 0;
+    });
+  } else {
+    const p = DB.progress[studentId] || { attempts: [] };
+    labels = p.attempts.map((a,i) => `Latihan ${a.subId} (#${i+1})`);
+    data = p.attempts.map(a => a.score);
+  }
+  state.charts.guru = new Chart(ctx, {
+    type: 'line',
+    data: { labels: labels.length ? labels : ['Belum ada data'], datasets: [{ label: studentId === 'all' ? 'Rata-rata Nilai Latihan' : 'Nilai Latihan Individu', data: data.length ? data : [0], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.35, pointRadius: 6 }] },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+  });
+}
+
+function filterTable() {
+  const q = document.getElementById('search-murid').value.toLowerCase();
+  document.querySelectorAll('#monitoring-table tbody tr').forEach(tr => {
+    tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function openStudentDetail(uid) {
+  const u = DB.users.find(x => x.id === uid);
+  const p = DB.progress[uid] || { attempts: [], points: 0, badges: [] };
+  openModal(`Detail Belajar: ${u.name}`, `
+    <div class="grid grid-cols-3 gap-3 mb-4 text-center">
+      <div class="bg-blue-50 p-3 rounded-2xl"><div class="text-xs text-slate-500">Progres</div><div class="text-xl font-black text-blue-700">${getStudentProgressPct(uid)}%</div></div>
+      <div class="bg-emerald-50 p-3 rounded-2xl"><div class="text-xs text-slate-500">Rata-rata</div><div class="text-xl font-black text-emerald-700">${getStudentAvg(uid)}</div></div>
+      <div class="bg-amber-50 p-3 rounded-2xl"><div class="text-xs text-slate-500">Poin</div><div class="text-xl font-black text-amber-700">${p.points}</div></div>
+    </div>
+    <h4 class="font-bold text-slate-700 mb-2">Riwayat Pengerjaan</h4>
+    <div class="space-y-2 max-h-56 overflow-y-auto">
+      ${p.attempts.length ? p.attempts.map(a=>`<div class="p-3 rounded-xl bg-slate-50 flex justify-between text-sm"><span>Submateri <b>${a.subId}</b> (${a.date})</span><span class="font-extrabold ${a.score>=DB.config.kkm?'text-emerald-600':'text-red-600'}">Nilai: ${a.score}</span></div>`).join('') : '<p class="text-sm text-slate-400">Belum ada riwayat latihan.</p>'}
+    </div>
+  `);
+}
+
+function exportCSV() {
+  const rows = [['No','Nama Murid','Kelas','Progres (%)','Rata-rata Latihan','Nilai Sumatif','Total Poin']];
+  DB.users.filter(u=>u.role==='murid').forEach((s,i)=>{
+    const p = DB.progress[s.id]||{points:0,sumatif:null};
+    rows.push([i+1, s.name, s.kelas, getStudentProgressPct(s.id), getStudentAvg(s.id), p.sumatif?p.sumatif.score:'-', p.points]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Laporan_Rasio_Quest.csv'; a.click();
+  toast('Laporan CSV berhasil diunduh!', 'success');
+}
+
+function renderGuruKelas(c) {
+  const students = DB.users.filter(u => u.role === 'murid');
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">Kelola Kelas & Murid</h1>
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 mb-6">
+      <h3 class="font-extrabold mb-3">Tambah Akun Murid Baru</h3>
+      <form onsubmit="addStudent(event)" class="grid md:grid-cols-4 gap-3">
+        <input id="new-s-name" required placeholder="Nama Lengkap" class="px-4 py-2.5 rounded-xl border border-slate-200">
+        <input id="new-s-user" required placeholder="Username / NIS" class="px-4 py-2.5 rounded-xl border border-slate-200">
+        <select id="new-s-kelas" class="px-4 py-2.5 rounded-xl border border-slate-200">${DB.classes.map(cl=>`<option>${esc(cl)}</option>`).join('')}</select>
+        <button class="bg-blue-600 text-white font-bold rounded-xl py-2.5">+ Tambah Murid</button>
+      </form>
+    </div>
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+      <h3 class="font-extrabold mb-3">Daftar Murid Terdaftar</h3>
+      <div class="space-y-2">
+        ${students.map(s=>`<div class="flex justify-between items-center p-3 bg-slate-50 rounded-2xl">
+          <div><b>${esc(s.name)}</b> <span class="text-xs text-slate-500">(${esc(s.username)} • ${esc(s.kelas)})</span></div>
+          <div class="flex gap-2">
+            <button onclick="resetStudentPass('${s.id}')" class="px-3 py-1 bg-amber-100 text-amber-700 rounded-lg text-xs font-bold">Reset Sandi</button>
+            <button onclick="deleteStudent('${s.id}')" class="px-3 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-bold">Hapus</button>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+async function addStudent(e) {
+  e.preventDefault();
+  const name = document.getElementById('new-s-name').value.trim();
+  const username = document.getElementById('new-s-user').value.trim();
+  const kelas = document.getElementById('new-s-kelas').value;
+  if (DB.users.some(u => u.username === username)) return toast('Username sudah dipakai!', 'error');
+  const id = 'u_' + Date.now();
+  DB.users.push({ id, role: 'murid', name, username, passHash: await sha256('123456'), kelas, avatar: '🧑‍🎓' });
+  DB.progress[id] = { points: 0, completedActivities: [], badges: [], attempts: [], sumatif: null };
+  saveDB(); toast('Murid ditambahkan (sandi default: 123456)', 'success'); renderGuruKelas(document.getElementById('app-content'));
+}
+async function resetStudentPass(id) {
+  const u = DB.users.find(x=>x.id===id); if (!u) return;
+  u.passHash = await sha256('123456'); saveDB(); toast(`Sandi ${u.name} direset ke 123456`, 'success');
+}
+function deleteStudent(id) {
+  if (!confirm('Yakin hapus murid ini?')) return;
+  DB.users = DB.users.filter(x=>x.id!==id); saveDB(); toast('Murid dihapus'); renderGuruKelas(document.getElementById('app-content'));
+}
+
+function renderGuruMateri(c) {
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">Kelola Materi & Submateri</h1>
+    <div class="space-y-4">
+      ${DB.chapters.map(ch => `
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="text-lg font-black text-blue-700">${ch.icon} BAB ${ch.number}: ${esc(ch.title)}</h3>
+            <button onclick="openEditSubModal('${ch.id}')" class="px-3 py-1.5 bg-blue-100 text-blue-700 rounded-xl text-xs font-bold">+ Tambah Submateri</button>
+          </div>
+          <div class="space-y-2">
+            ${ch.submateri.map(s => `<div class="p-3 bg-slate-50 rounded-2xl flex justify-between items-center">
+              <div><b>${s.id} ${esc(s.title)}</b> <span class="text-xs ml-2 px-2 py-0.5 rounded-full ${s.status==='published'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-700'}">${s.status} • v${s.version}</span></div>
+              <button onclick="toggleSubStatus('${ch.id}','${s.id}')" class="text-xs font-bold px-3 py-1 bg-white border rounded-lg">Publikasi/Sembunyikan</button>
+            </div>`).join('')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+function toggleSubStatus(chId, sId) {
+  const s = DB.chapters.find(x=>x.id===chId).submateri.find(x=>x.id===sId);
+  s.status = s.status === 'published' ? 'draft' : 'published';
+  s.version++; saveDB(); renderGuruMateri(document.getElementById('app-content')); toast('Status materi diperbarui!');
+}
+function openEditSubModal(chId) {
+  openModal('Tambah Submateri Baru', `
+    <input id="sm-id" placeholder="Kode (cth: 1.2)" class="w-full p-3 border rounded-xl mb-3">
+    <input id="sm-title" placeholder="Judul Submateri" class="w-full p-3 border rounded-xl mb-3">
+    <textarea id="sm-content" placeholder="Isi Materi" rows="3" class="w-full p-3 border rounded-xl mb-3"></textarea>
+    <button onclick="saveNewSub('${chId}')" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl">Simpan & Publikasikan</button>
+  `);
+}
+function saveNewSub(chId) {
+  const ch = DB.chapters.find(x=>x.id===chId);
+  ch.submateri.push({ id: document.getElementById('sm-id').value.trim(), title: document.getElementById('sm-title').value.trim(), content: document.getElementById('sm-content').value.trim(), example: 'Contoh soal dapat ditambahkan di editor.', summary: 'Ringkasan materi.', status: 'published', version: 1, activityType: 'visual_rasio' });
+  saveDB(); closeModal(); renderGuruMateri(document.getElementById('app-content')); toast('Submateri berhasil ditambahkan!', 'success');
+}
+
+function renderGuruSoal(c) {
+  c.innerHTML = `
+    <div class="flex justify-between items-center mb-4">
+      <h1 class="text-3xl font-black">Kelola Bank Soal</h1>
+      <button onclick="openAddQuestionModal()" class="px-4 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-sm">+ Tambah Soal</button>
+    </div>
+    <div class="space-y-3">
+      ${DB.questions.map(q=>`<div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+        <div class="flex justify-between text-xs font-bold text-slate-500 mb-2">
+          <span>Submateri ${q.subId} • ${q.level} • ${q.diff}</span>
+          <button onclick="DB.questions=DB.questions.filter(x=>x.id!=='${q.id}'); saveDB(); renderGuruSoal(document.getElementById('app-content'));" class="text-red-500">Hapus</button>
+        </div>
+        <p class="font-bold text-slate-800 mb-2">${esc(q.text)}</p>
+        <p class="text-xs text-emerald-700 bg-emerald-50 inline-block px-3 py-1 rounded-full font-bold">Kunci: ${esc(q.answer)}</p>
+      </div>`).join('')}
+    </div>
+  `;
+}
+function openAddQuestionModal() {
+  const subs = getAllSubmateri();
+  openModal('Tambah Soal Latihan', `
+    <select id="q-sub" class="w-full p-2.5 border rounded-xl mb-2">${subs.map(s=>`<option value="${s.id}">${s.id} - ${esc(s.title)}</option>`).join('')}</select>
+    <textarea id="q-text" placeholder="Pertanyaan soal..." class="w-full p-2.5 border rounded-xl mb-2"></textarea>
+    <input id="q-opt1" placeholder="Opsi A (Kunci)" class="w-full p-2.5 border rounded-xl mb-2">
+    <input id="q-opt2" placeholder="Opsi B" class="w-full p-2.5 border rounded-xl mb-2">
+    <input id="q-opt3" placeholder="Opsi C" class="w-full p-2.5 border rounded-xl mb-2">
+    <input id="q-exp" placeholder="Pembahasan" class="w-full p-2.5 border rounded-xl mb-3">
+    <button onclick="saveNewQuestion()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl">Simpan Soal</button>
+  `);
+}
+function saveNewQuestion() {
+  const ans = document.getElementById('q-opt1').value.trim();
+  DB.questions.push({ id: 'q_'+Date.now(), subId: document.getElementById('q-sub').value, type: 'pg', level: 'C3', diff: 'Sedang', weight: 100, text: document.getElementById('q-text').value.trim(), options: [ans, document.getElementById('q-opt2').value.trim(), document.getElementById('q-opt3').value.trim()], answer: ans, explain: document.getElementById('q-exp').value.trim() });
+  saveDB(); closeModal(); renderGuruSoal(document.getElementById('app-content')); toast('Soal ditambahkan!', 'success');
+}
+
+function renderGuruSumatif(c) {
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">Kelola Asesmen Sumatif</h1>
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <div><b>Status Periode Asesmen Sumatif</b><p class="text-sm text-slate-500">Hanya murid dengan progres 100% yang dapat membuka asesmen ini.</p></div>
+        <button onclick="DB.config.sumatifOpen=!DB.config.sumatifOpen; saveDB(); renderGuruSumatif(document.getElementById('app-content'))" class="px-5 py-2 rounded-xl font-bold text-white ${DB.config.sumatifOpen?'bg-emerald-600':'bg-red-500'}">${DB.config.sumatifOpen?'Dibuka':'Ditutup'}</button>
+      </div>
+      <div><label class="text-sm font-bold">Durasi Pengerjaan (menit)</label>
+        <input type="number" value="${DB.config.sumatifDuration}" onchange="DB.config.sumatifDuration=+this.value; saveDB(); toast('Durasi diperbarui')" class="w-32 ml-3 p-2 border rounded-xl font-bold">
+      </div>
+      <div class="pt-4 border-t">
+        <h3 class="font-extrabold mb-2">Daftar Soal Sumatif (${DB.sumatifQuestions.length} soal)</h3>
+        ${DB.sumatifQuestions.map((s,i)=>`<div class="p-3 bg-slate-50 rounded-xl mb-2 text-sm"><b>${i+1}.</b> ${esc(s.text)} <span class="text-emerald-700 font-bold">(Kunci: ${esc(s.answer)})</span></div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderGuruLaporan(c) {
+  renderGuruDashboard(c);
+}
+
+function renderGuruPengaturan(c) {
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">Pengaturan Sistem</h1>
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 max-w-xl space-y-4">
+      <div>
+        <label class="block text-sm font-bold mb-1">Nilai Ketuntasan Minimal (KKM)</label>
+        <input type="number" value="${DB.config.kkm}" onchange="DB.config.kkm=+this.value; saveDB(); toast('KKM diperbarui!')" class="w-full p-3 border rounded-xl font-bold">
+      </div>
+      <div>
+        <label class="block text-sm font-bold mb-1">Kebijakan Skor Latihan Berulang</label>
+        <select onchange="DB.config.scorePolicy=this.value; saveDB(); toast('Kebijakan skor diperbarui!')" class="w-full p-3 border rounded-xl font-bold">
+          <option value="highest" ${DB.config.scorePolicy==='highest'?'selected':''}>Skor Tertinggi</option>
+          <option value="last" ${DB.config.scorePolicy==='last'?'selected':''}>Skor Terakhir</option>
+          <option value="first" ${DB.config.scorePolicy==='first'?'selected':''}>Skor Percobaan Pertama</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-bold mb-1">URL API Google Sheets (Apps Script)</label>
+        <input type="url" value="${esc(DB.config.apiUrl)}" onchange="DB.config.apiUrl=this.value.trim(); saveDB(); toast('API URL diperbarui!')" placeholder="https://script.google.com/macros/s/..." class="w-full p-3 border rounded-xl text-sm">
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================
+   MURID VIEWS
+========================================================= */
+function renderMuridDashboard(c) {
+  const u = state.currentUser;
+  const p = DB.progress[u.id] || { points: 0, badges: [], attempts: [] };
+  const pct = getStudentProgressPct(u.id);
+  const lvl = getLevelInfo(p.points);
+  c.innerHTML = `
+    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-3xl p-6 md:p-8 shadow-lg mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="w-16 h-16 md:w-20 md:h-20 bg-white/20 rounded-full flex items-center justify-center text-4xl">${u.avatar || '🧑‍🎓'}</div>
+        <div>
+          <h1 class="text-2xl md:text-3xl font-black">Halo, ${esc(u.name)}!</h1>
+          <p class="text-purple-100">Siap melanjutkan petualangan matematika hari ini?</p>
+          <div class="flex gap-2 mt-2 text-xs font-extrabold">
+            <span class="bg-yellow-400 text-slate-900 px-3 py-1 rounded-full">⭐ ${p.points} POIN</span>
+            <span class="bg-white/20 px-3 py-1 rounded-full">Level ${lvl.lvl}: ${lvl.name}</span>
+          </div>
+        </div>
+      </div>
+      <button onclick="state.currentMenu='murid-peta'; buildSidebar(); renderMenu();" class="px-6 py-3 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-black shadow-lg btn-tap">Lanjutkan Petualangan →</button>
+    </div>
+
+    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-6">
+      <div class="flex justify-between font-extrabold text-sm mb-2">
+        <span>Perjalanan Belajarmu</span><span class="text-emerald-600">${pct}%</span>
+      </div>
+      <div class="w-full bg-slate-100 h-5 rounded-full overflow-hidden">
+        <div class="bg-gradient-to-r from-blue-500 to-emerald-500 h-full transition-all duration-700" style="width:${pct}%"></div>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 text-center">
+        <div class="text-4xl mb-2">🏅</div>
+        <div class="font-black text-2xl text-purple-600">${p.badges.length}</div>
+        <div class="text-xs font-bold text-slate-500">Lencana Tercapai</div>
+      </div>
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 text-center">
+        <div class="text-4xl mb-2">📊</div>
+        <div class="font-black text-2xl text-blue-600">${getStudentAvg(u.id)}</div>
+        <div class="text-xs font-bold text-slate-500">Rata-rata Nilai Latihan</div>
+      </div>
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 text-center">
+        <div class="text-4xl mb-2">${pct===100?'🔓':'🔒'}</div>
+        <div class="font-black text-lg ${pct===100?'text-emerald-600':'text-slate-600'}">${pct===100?'Sumatif Terbuka!':'Sumatif Terkunci'}</div>
+        <div class="text-xs font-bold text-slate-500">Selesaikan 100% materi</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMuridPeta(c) {
+  const subs = getAllSubmateri();
+  c.innerHTML = `
+    <h1 class="text-3xl font-black text-slate-800 mb-2">🗺️ Peta Perjalanan Belajar</h1>
+    <p class="text-slate-500 mb-6">Selesaikan setiap submateri (nilai minimal ${DB.config.kkm}) untuk membuka tahap berikutnya!</p>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+      ${DB.chapters.map((ch, idx) => {
+        const sub = ch.submateri[0];
+        const prevSub = idx > 0 ? DB.chapters[idx-1].submateri[0] : null;
+        const prevScore = prevSub ? getStudentScoreForSub(state.currentUser.id, prevSub.id) : 100;
+        const unlocked = idx === 0 || (prevScore !== null && prevScore >= DB.config.kkm);
+        const myScore = getStudentScoreForSub(state.currentUser.id, sub.id);
+        const done = myScore !== null && myScore >= DB.config.kkm;
+        return `<div class="card-hover bg-white rounded-3xl p-6 shadow-sm border-2 ${done?'border-emerald-400':unlocked?'border-blue-300':'border-slate-200 opacity-70'}">
+          <div class="flex justify-between items-start mb-3">
+            <div class="text-4xl">${ch.icon}</div>
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full ${done?'bg-emerald-100 text-emerald-700':unlocked?'bg-blue-100 text-blue-700':'bg-slate-200 text-slate-600'}">
+              ${done ? (myScore>=90?'🌟 Tuntas Tinggi':'✅ Selesai') : unlocked ? '▶️ Siap Belajar' : '🔒 Terkunci'}
+            </span>
+          </div>
+          <div class="text-xs font-bold text-slate-400">BAB ${ch.number}</div>
+          <h3 class="text-xl font-black text-slate-800 mb-2">${esc(ch.title)}</h3>
+          <p class="text-sm text-slate-500 mb-4">${esc(ch.goal)}</p>
+          <button ${!unlocked?'disabled':''} onclick="state.selectedSubId='${sub.id}'; state.learningStep='materi'; state.currentMenu='murid-belajar'; renderMenu();"
+            class="w-full py-3 rounded-xl font-extrabold text-sm ${unlocked?'bg-blue-600 hover:bg-blue-700 text-white':'bg-slate-200 text-slate-400 cursor-not-allowed'}">
+            ${done?'Ulangi Materi':'Mulai Belajar'}
+          </button>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderMuridBelajar(c) {
+  const sub = getAllSubmateri().find(s => s.id === state.selectedSubId) || getAllSubmateri()[0];
+  const steps = [['materi','1. Materi'],['contoh','2. Contoh'],['aktivitas','3. Aktivitas'],['latihan','4. Latihan']];
+  let bodyHtml = '';
+
+  if (state.learningStep === 'materi') {
+    bodyHtml = `
+      <h2 class="text-2xl font-black text-blue-700 mb-3">${sub.id} ${esc(sub.title)}</h2>
+      <p class="text-lg text-slate-700 leading-relaxed mb-4">${esc(sub.content)}</p>
+      <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-2xl text-sm text-slate-700"><b>📌 Ringkasan:</b> ${esc(sub.summary)}</div>
+      <div class="mt-6 flex justify-end"><button onclick="state.learningStep='contoh'; renderMenu()" class="px-6 py-3 bg-blue-600 text-white rounded-xl font-bold">Selanjutnya: Lihat Contoh →</button></div>
+    `;
+  } else if (state.learningStep === 'contoh') {
+    bodyHtml = `
+      <h2 class="text-2xl font-black text-indigo-700 mb-3">💡 Contoh Soal & Pembahasan</h2>
+      <div class="bg-indigo-50 p-6 rounded-2xl text-lg text-slate-800 mb-6">${esc(sub.example)}</div>
+      <div class="flex justify-between">
+        <button onclick="state.learningStep='materi'; renderMenu()" class="px-5 py-3 bg-slate-100 rounded-xl font-bold">← Sebelumnya</button>
+        <button onclick="state.learningStep='aktivitas'; renderMenu()" class="px-6 py-3 bg-purple-600 text-white rounded-xl font-bold">Coba Aktivitas Interaktif →</button>
+      </div>
+    `;
+  } else if (state.learningStep === 'aktivitas') {
+    bodyHtml = renderInteractiveActivity(sub);
+  } else if (state.learningStep === 'latihan') {
+    const qs = DB.questions.filter(q => q.subId === sub.id);
+    const q = qs[0] || DB.questions[0];
+    bodyHtml = `
+      <h2 class="text-2xl font-black text-emerald-700 mb-3">📝 Latihan Soal</h2>
+      <div class="bg-slate-50 p-6 rounded-2xl mb-4">
+        <p class="text-lg font-bold text-slate-800 mb-4">${esc(q.text)}</p>
+        <div class="grid md:grid-cols-2 gap-3">
+          ${q.options.map(opt => `<button onclick="submitLatihan('${sub.id}','${esc(opt)}','${esc(q.answer)}','${esc(q.explain)}')" class="p-4 text-left bg-white border-2 border-slate-200 hover:border-blue-500 rounded-2xl font-bold text-slate-700 btn-tap">${esc(opt)}</button>`).join('')}
+        </div>
+      </div>
+      <div id="latihan-feedback"></div>
+    `;
+  }
+
+  c.innerHTML = `
+    <button onclick="state.currentMenu='murid-peta'; renderMenu()" class="text-sm font-bold text-slate-500 hover:text-blue-600 mb-4">← Kembali ke Peta</button>
+    <div class="flex gap-2 mb-5 overflow-x-auto pb-2">
+      ${steps.map(([k,lbl])=>`<button onclick="state.learningStep='${k}'; renderMenu()" class="px-4 py-2 rounded-full text-sm font-bold whitespace-nowrap ${state.learningStep===k?'bg-blue-600 text-white':'bg-white text-slate-600 border'}">${lbl}</button>`).join('')}
+    </div>
+    <div class="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">${bodyHtml}</div>
+  `;
+}
+
+function renderInteractiveActivity(sub) {
+  if (sub.activityType === 'faktor_skala') {
+    return `
+      <h2 class="text-2xl font-black text-purple-700 mb-2">🔍 Simulasi Faktor Skala</h2>
+      <p class="text-sm text-slate-500 mb-4">Geser slider untuk mengubah ukuran persegi panjang (awal: 80 × 40).</p>
+      <input type="range" min="0.5" max="2.5" step="0.5" value="1" oninput="updateScaleSim(this.value)" class="w-full max-w-md mb-4">
+      <div id="scale-label" class="font-extrabold text-purple-700 mb-4">Faktor Skala: 1.0× (Ukuran: 80 × 40)</div>
+      <div class="h-44 flex items-center justify-center bg-slate-50 rounded-2xl border mb-6">
+        <div id="scale-box" style="width:80px;height:40px" class="bg-purple-500 rounded-xl shadow transition-all"></div>
+      </div>
+      <div class="flex justify-end"><button onclick="completeActivity('${sub.id}')" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold">Selesai Aktivitas (+5 Poin) & Lanjut Latihan →</button></div>
+    `;
+  }
+  if (sub.activityType === 'simulasi_laju') {
+    return `
+      <h2 class="text-2xl font-black text-amber-600 mb-2">🚗 Simulasi Laju & Kecepatan</h2>
+      <div class="grid md:grid-cols-2 gap-4 mb-4">
+        <label class="font-bold text-sm">Jarak (km): <span id="sim-j">120</span><input type="range" min="60" max="240" step="20" value="120" oninput="updateLajuSim()" id="inp-j" class="w-full"></label>
+        <label class="font-bold text-sm">Waktu (jam): <span id="sim-w">2</span><input type="range" min="1" max="6" step="1" value="2" oninput="updateLajuSim()" id="inp-w" class="w-full"></label>
+      </div>
+      <div id="sim-laju-out" class="text-2xl font-black text-blue-700 bg-blue-50 p-4 rounded-2xl text-center mb-4">Kecepatan = 60 km/jam</div>
+      <div class="flex justify-end"><button onclick="completeActivity('${sub.id}')" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold">Selesai Aktivitas (+5 Poin) & Lanjut Latihan →</button></div>
+    `;
+  }
+  // Default: Visualisasi Rasio 2 warna
+  return `
+    <h2 class="text-2xl font-black text-purple-700 mb-2">🎨 Visualisasi Rasio</h2>
+    <p class="text-sm text-slate-500 mb-4">Atur jumlah bola biru dan merah untuk melihat rasio secara langsung!</p>
+    <div class="grid md:grid-cols-2 gap-4 mb-4">
+      <label class="font-bold text-sm text-blue-700">Bola Biru: <span id="val-b">4</span><input type="range" id="inp-b" min="1" max="10" value="4" oninput="updateRasioSim()" class="w-full"></label>
+      <label class="font-bold text-sm text-red-600">Bola Merah: <span id="val-m">6</span><input type="range" id="inp-m" min="1" max="10" value="6" oninput="updateRasioSim()" class="w-full"></label>
+    </div>
+    <div id="rasio-balls" class="flex flex-wrap gap-2 p-4 bg-slate-50 rounded-2xl mb-4"></div>
+    <div id="rasio-text" class="text-xl font-black text-center text-slate-800 mb-6"></div>
+    <div class="flex justify-end"><button onclick="completeActivity('${sub.id}')" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold">Selesai Aktivitas (+5 Poin) & Lanjut Latihan →</button></div>
+  `;
+}
+function updateScaleSim(v) {
+  document.getElementById('scale-label').innerText = `Faktor Skala: ${v}× (Ukuran: ${80*v} × ${40*v})`;
+  const box = document.getElementById('scale-box');
+  box.style.width = (80*v) + 'px'; box.style.height = (40*v) + 'px';
+}
+function updateLajuSim() {
+  const j = +document.getElementById('inp-j').value;
+  const w = +document.getElementById('inp-w').value;
+  document.getElementById('sim-j').innerText = j;
+  document.getElementById('sim-w').innerText = w;
+  document.getElementById('sim-laju-out').innerText = `Kecepatan = ${Math.round(j/w)} km/jam`;
+}
+function gcd(a,b){ return b ? gcd(b, a%b) : a; }
+function updateRasioSim() {
+  const b = +document.getElementById('inp-b').value;
+  const m = +document.getElementById('inp-m').value;
+  document.getElementById('val-b').innerText = b;
+  document.getElementById('val-m').innerText = m;
+  const g = gcd(b, m);
+  document.getElementById('rasio-balls').innerHTML = '🔵'.repeat(b) + '🔴'.repeat(m);
+  document.getElementById('rasio-text').innerText = `Rasio Biru : Merah = ${b} : ${m} (Sederhana: ${b/g} : ${m/g})`;
+}
+function completeActivity(subId) {
+  const p = DB.progress[state.currentUser.id];
+  if (!p.completedActivities.includes(subId)) {
+    p.completedActivities.push(subId);
+    p.points += 5;
+    popPoint('+5 POIN!');
+    playBeep(780);
+    saveDB();
+  }
+  state.learningStep = 'latihan'; renderMenu();
+}
+
+function submitLatihan(subId, chosen, correct, explain) {
+  const isRight = chosen === correct;
+  const p = DB.progress[state.currentUser.id];
+  const score = isRight ? 100 : 0;
+  p.attempts.push({ subId, score, date: new Date().toISOString().slice(0,10), type: 'latihan' });
+
+  const fb = document.getElementById('latihan-feedback');
+  if (isRight) {
+    p.points += 30;
+    if (!p.badges.includes('Langkah Pertama')) p.badges.push('Langkah Pertama');
+    if (subId === '1.1' && !p.badges.includes('Penakluk Bab 1')) p.badges.push('Penakluk Bab 1');
+    if (getStudentProgressPct(state.currentUser.id) === 100 && !p.badges.includes('Penakluk Rasio Quest')) p.badges.push('Penakluk Rasio Quest');
+    popPoint('+30 POIN!'); celebrate(); playBeep(880, 0.2);
+    fb.innerHTML = `<div class="p-4 rounded-2xl bg-emerald-100 text-emerald-800 font-bold">🎉 Hebat! Jawabanmu benar! (+30 Poin)<p class="text-sm font-normal mt-1">${esc(explain)}</p><button onclick="state.currentMenu='murid-peta'; renderMenu();" class="mt-3 px-5 py-2 bg-emerald-600 text-white rounded-xl font-bold">Kembali ke Peta →</button></div>`;
+  } else {
+    playBeep(260, 0.2);
+    fb.innerHTML = `<div class="p-4 rounded-2xl bg-red-100 text-red-800 font-bold">Belum tepat! Ayo coba lagi.<p class="text-sm font-normal mt-1">Pembahasan: ${esc(explain)}</p></div>`;
+  }
+  saveDB();
+}
+
+function renderMuridGrafik(c) {
+  const p = DB.progress[state.currentUser.id] || { attempts: [] };
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">📈 Grafik Perkembangan Nilaiku</h1>
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 h-80"><canvas id="muridLineChart"></canvas></div>
+  `;
+  const ctx = document.getElementById('muridLineChart');
+  if (state.charts.murid) state.charts.murid.destroy();
+  state.charts.murid = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: p.attempts.length ? p.attempts.map((a,i)=>`Sub ${a.subId} (#${i+1})`) : ['Belum ada'],
+      datasets: [{ label: 'Nilai Latihan', data: p.attempts.length ? p.attempts.map(a=>a.score) : [0], borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,0.1)', fill: true, tension: 0.3, pointRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 100 } } }
+  });
+}
+
+function renderMuridLencana(c) {
+  const p = DB.progress[state.currentUser.id] || { badges: [], points: 0 };
+  const allBadges = ['Langkah Pertama','Penakluk Bab 1','Ahli Faktor Skala','Jago Proporsi','Master Laju','Nilai Sempurna','Penakluk Rasio Quest'];
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">🏅 Koleksi Lencana & Poin (${p.points} Poin)</h1>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      ${allBadges.map(b => {
+        const owned = p.badges.includes(b);
+        return `<div class="p-5 rounded-3xl text-center border-2 ${owned?'bg-yellow-50 border-yellow-400':'bg-slate-100 border-slate-200 opacity-50'}">
+          <div class="text-4xl mb-2">${owned?'🏆':'🔒'}</div>
+          <div class="font-extrabold text-sm">${b}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderMuridSumatif(c) {
+  const pct = getStudentProgressPct(state.currentUser.id);
+  if (pct < 100) {
+    c.innerHTML = `
+      <div class="bg-white rounded-3xl p-10 text-center max-w-xl mx-auto shadow-sm border border-slate-100">
+        <div class="text-6xl mb-4">🔒</div>
+        <h2 class="text-2xl font-black text-slate-800 mb-2">Asesmen Sumatif Masih Terkunci</h2>
+        <p class="text-slate-500 mb-4">Kamu perlu menyelesaikan seluruh materi dan latihan terlebih dahulu (100%) sebelum mengikuti asesmen sumatif.</p>
+        <div class="font-extrabold text-blue-600 mb-6">Progres saat ini: ${pct}%</div>
+        <button onclick="state.currentMenu='murid-peta'; buildSidebar(); renderMenu();" class="px-6 py-3 bg-blue-600 text-white rounded-xl font-bold">Lanjutkan Belajar</button>
+      </div>
+    `;
+    return;
+  }
+  c.innerHTML = `
+    <h1 class="text-3xl font-black text-emerald-700 mb-4">🔓 Asesmen Sumatif</h1>
+    <form onsubmit="submitSumatif(event)" class="space-y-4">
+      ${DB.sumatifQuestions.map((s,i)=>`
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+          <p class="font-bold text-slate-800 mb-3">${i+1}. ${esc(s.text)}</p>
+          <div class="grid md:grid-cols-2 gap-2">
+            ${s.options.map(opt=>`<label class="flex items-center gap-2 p-3 border rounded-xl cursor-pointer hover:bg-blue-50"><input type="radio" name="sum_${i}" value="${esc(opt)}" required> <span>${esc(opt)}</span></label>`).join('')}
+          </div>
+        </div>
+      `).join('')}
+      <button type="submit" class="px-8 py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-2xl shadow-lg">Kumpulkan Asesmen Sumatif</button>
+    </form>
+  `;
+}
+
+function submitSumatif(e) {
+  e.preventDefault();
+  let score = 0;
+  DB.sumatifQuestions.forEach((s,i) => {
+    const val = document.querySelector(`input[name="sum_${i}"]:checked`)?.value;
+    if (val === s.answer) score += s.weight;
+  });
+  const p = DB.progress[state.currentUser.id];
+  p.sumatif = { score, date: new Date().toISOString().slice(0,10) };
+  p.points += 100;
+  saveDB(); celebrate();
+  toast(`Asesmen selesai! Nilai Sumatif: ${score} (+100 Poin)`, 'success');
+  state.currentMenu = 'murid-dashboard'; renderMenu();
+}
+
+function renderMuridProfil(c) {
+  const u = state.currentUser;
+  c.innerHTML = `
+    <h1 class="text-3xl font-black mb-4">Profil Murid</h1>
+    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 max-w-md space-y-2">
+      <div class="text-5xl mb-2">${u.avatar||'🧑‍🎓'}</div>
+      <div class="text-xl font-black">${esc(u.name)}</div>
+      <div class="text-slate-500">Username: <b>${esc(u.username)}</b></div>
+      <div class="text-slate-500">Kelas: <b>${esc(u.kelas)}</b></div>
+    </div>
+  `;
+}
+
+updateDbBadge();
+</script>
+</body>
+</html>
